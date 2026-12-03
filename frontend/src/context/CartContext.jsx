@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useRef, useState } from 'react'
 import client from '../api/client'
 import { useAuth } from './AuthContext'
 import { fromServerItems, itemName, itemPrice, itemStock, lineKey } from '../utils/cart'
+import { trackAddToCart } from '../utils/tracking'
 
 const CartContext = createContext(null)
 const STORAGE_KEY = 'cart'
@@ -231,6 +232,9 @@ export function CartProvider({ children }) {
         return [...prev, { product, variantId: chosenId, quantity: allowed }]
       })
     }
+
+    // Statistiche (solo con consenso ai cookie): non si contano le aggiunte alla modifica di un ordine già fatto.
+    if (!editing) trackAddToCart(product, variant, allowed)
 
     if (!limited && allowed < quantity) {
       warnLimit(name, stock)

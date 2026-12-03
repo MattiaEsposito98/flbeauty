@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { LuMapPin, LuPlus, LuShoppingBag, LuTicket, LuTruck } from 'react-icons/lu'
 import client from '../api/client'
@@ -11,6 +11,7 @@ import OrderConfirmDialog from '../components/OrderConfirmDialog'
 import Spinner from '../components/Spinner'
 import { formatOrderNumber, formatPrice, formatShippingPrice } from '../utils/format'
 import { itemName, itemPrice, lineKey } from '../utils/cart'
+import { trackBeginCheckout, trackPurchase } from '../utils/tracking'
 
 export default function Checkout() {
   const { items, loading: cartLoading, total, clearCart, syncAvailability, editing, finishEditing, stopEditing } = useCart()
@@ -54,6 +55,14 @@ export default function Checkout() {
   useEffect(() => {
     if (!cartLoading) syncAvailability()
   }, [cartLoading])
+
+  // Statistiche (solo con consenso ai cookie): una volta per visita al pagamento, non nella modifica di un ordine.
+  const checkoutTracked = useRef(false)
+  useEffect(() => {
+    if (cartLoading || editing || items.length === 0 || checkoutTracked.current) return
+    checkoutTracked.current = true
+    trackBeginCheckout(items)
+  }, [cartLoading, editing, items])
 
   // Suggerisce automaticamente la tariffa della regione dell'indirizzo scelto
   // (le tariffe sono definite per regione in admin); l'utente può comunque
@@ -203,6 +212,7 @@ export default function Checkout() {
           quantity: item.quantity,
         })),
       })
+      trackPurchase(data)
       clearCart()
       navigate(`/ordini/${data.id}`, { state: { justPlaced: true } })
     } catch (err) {

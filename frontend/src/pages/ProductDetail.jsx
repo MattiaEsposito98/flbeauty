@@ -23,6 +23,7 @@ import EmptyState from '../components/EmptyState'
 import { WHATSAPP_URL } from '../config/contacts'
 import { SITE_NAME, SITE_URL } from '../config/site'
 import { defaultVariant } from '../utils/cart'
+import { trackViewItem } from '../utils/tracking'
 import { formatPrice, isLowStock, lowStockLabel } from '../utils/format'
 
 // Taglia il testo a una lunghezza adatta alla descrizione dei risultati di Google
@@ -37,15 +38,52 @@ export default function ProductDetail() {
   const { slug } = useParams()
   const [product, setProduct] = useState(null)
   const [notFound, setNotFound] = useState(false)
+  const [loadError, setLoadError] = useState(false)
+  const [reloadKey, setReloadKey] = useState(0)
 
   useEffect(() => {
+    let cancelled = false
     setNotFound(false)
+    setLoadError(false)
     setProduct(null)
-    client
-      .get(`/products/${slug}`)
-      .then(({ data }) => setProduct(data.data))
-      .catch(() => setNotFound(true))
-  }, [slug])
+
+    // «Non disponibile» (e quindi noindex per Google) solo se il prodotto non esiste davvero (404).
+    // Un errore momentaneo o di rete riprova una volta e poi mostra «riprova», senza noindex: così
+    // la pagina non viene esclusa dalla ricerca per un intoppo passeggero.
+    const load = (canRetry) =>
+      client
+        .get(`/products/${slug}`)
+        .then(({ data }) => !cancelled && setProduct(data.data))
+        .catch((err) => {
+          if (cancelled) return
+          if (err.response?.status === 404) setNotFound(true)
+          else if (canRetry) setTimeout(() => load(false), 1500)
+          else setLoadError(true)
+        })
+
+    load(true)
+    return () => {
+      cancelled = true
+    }
+  }, [slug, reloadKey])
+
+  if (loadError) {
+    return (
+      <div className="page">
+        <EmptyState
+          icon={LuSearchX}
+          title="Non riusciamo a caricare il prodotto"
+          action={
+            <button type="button" className="btn btn-primary" onClick={() => setReloadKey((key) => key + 1)}>
+              Riprova
+            </button>
+          }
+        >
+          Controlla la connessione e riprova tra un momento.
+        </EmptyState>
+      </div>
+    )
+  }
 
   if (notFound) {
     return (
@@ -89,6 +127,11 @@ function ProductView({ product }) {
   })
 
   const variant = variants.find((v) => v.id === variantId) ?? null
+
+  // Statistiche (solo con consenso ai cookie): una vista per ogni prodotto aperto.
+  useEffect(() => {
+    trackViewItem(product)
+  }, [product.id])
 
   function selectVariant(next) {
     setVariantId(next.id)

@@ -63,7 +63,9 @@ export default function CookiePolicy() {
           <>
             <p>
               Con il tuo consenso usiamo Google Analytics 4, fornito da Google Ireland Limited, per sapere
-              in forma aggregata quante persone visitano il sito e quali pagine guardano. Google
+              in forma aggregata quante persone visitano il sito, quali pagine e prodotti guardano e, per
+              chi ordina, il numero e l'importo degli ordini (mai nome, email, indirizzo o altri dati
+              personali). Google
               Analytics salva i cookie <code>_ga</code> e <code>_ga_*</code> (durata fino a 2 anni). Non
               usiamo questi dati per pubblicità né per identificarti. I dati possono essere trasferiti
               negli Stati Uniti, sulla base del Data Privacy Framework UE-USA.

@@ -129,3 +129,28 @@ home (Controllo URL) e, dopo l'inserimento dei prodotti, controllare "Pagine" e 
 Nel DNS ci sono anche SPF, DMARC e la firma **DKIM** (`a1._domainkey`) per le email: tutti da non toccare.
 - La sitemap in Search Console va inviata con l'**indirizzo completo** `https://www.flbeauty.it/sitemap.xml`:
   con una proprietà "Dominio" il solo `sitemap.xml` viene rifiutato ("Indirizzo Sitemap non valido"). Inviata il 2026-10-08.
+
+## Analisi di Analytics e Search Console (2026-12-03)
+Periodo 5 nov – 2 dic 2026. **Dove guardare**: Analytics → account «Flbeauty» (proprietà `558195640`, flusso
+`www.flbeauty.it`); Search Console → proprietà Dominio `flbeauty.it`. Nell'Edge dell'utente stanno su un account
+Google diverso da quello predefinito (non su quello di midalot.live): con più account aperti serve `authuser=…`.
+- **Analytics**: 61 utenti attivi, 267 sessioni, 3.177 pagine viste; sorgenti: diretto 74%, ricerca 19%, referral 6%.
+  Conta **solo chi accetta i cookie**: banner mostrato 220 volte, accettato 43 (circa 20%), rifiutato 4: i visitatori
+  reali sono molti di più. Pagina più vista: `/categoria/nuovi-arrivi` (22% delle viste).
+- **Search Console**: 37 clic e 118 impressioni in 28 giorni, solo ricerche col nome del negozio; **6 pagine
+  indicizzate** e 1.044 no: 932 «individuata ma non scansionata» (sitemap con 1.067 indirizzi, Google non le ha ancora
+  visitate), 105 «escluse da noindex» (pagine prodotto esistenti).
+- **Cause trattate**: la pagina prodotto diventava «non disponibile + noindex» per **qualsiasi** errore di caricamento
+  (non solo 404). Ora (`ProductDetail.jsx`) il `noindex` resta solo per il vero 404; con altri errori riprova una
+  volta dopo 1,5 secondi e poi mostra «Riprova» senza `noindex`. Che fosse questa la causa dei 105 resta un'ipotesi:
+  si controlla nei prossimi giorni in Search Console → Pagine → «Escluse da noindex» (convalida da avviare lì).
+- **Da fare (punto 3)**: prerendering delle pagine prodotto (HTML già pronto per Google, vedi «Limiti noti»).
+
+## Eventi Google Analytics (2026-12-03)
+`utils/tracking.js` invia a Analytics, **solo con il consenso ai cookie** (`trackEvent` in `utils/cookieConsent.js`),
+quattro eventi e-commerce standard: `view_item` (apertura prodotto), `add_to_cart` (non nella modifica di un ordine),
+`begin_checkout` (una volta per visita al pagamento) e `purchase` (alla creazione dell'ordine: numero, totale,
+spedizione, codice sconto, righe). Nessun dato personale. Gli ordini creati dall'admin **non** vengono contati.
+Dopo la messa online Analytics mostra gli acquisti in «Monetizzazione» e i «Ricavi totali» smettono di essere 0 € (solo
+per chi ha accettato i cookie: i numeri restano una parte del totale; il totale vero è nel pannello admin).
+Testo aggiornato anche in `CookiePolicy.jsx`.

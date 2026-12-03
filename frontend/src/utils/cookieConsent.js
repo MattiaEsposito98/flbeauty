@@ -93,3 +93,11 @@ export function trackPageView(path) {
     window.gtag('event', 'page_view', { page_path: path })
   }
 }
+
+// Evento di Analytics (acquisti, carrello…). Parte solo se il visitatore ha accettato i cookie:
+// senza consenso gaLoaded resta falso e non viene inviato niente.
+export function trackEvent(name, params = {}) {
+  if (gaLoaded && window.gtag) {
+    window.gtag('event', name, params)
+  }
+}
