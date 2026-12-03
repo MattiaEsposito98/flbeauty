@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\StorefrontController;
 use App\Http\Middleware\BlockBots;
 use App\Support\Throttle;
 use Illuminate\Foundation\Application;
@@ -7,6 +8,7 @@ use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Exceptions\ThrottleRequestsException;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Route;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -14,6 +16,12 @@ return Application::configure(basePath: dirname(__DIR__))
         api: __DIR__.'/../routes/api.php',
         commands: __DIR__.'/../routes/console.php',
         health: '/up',
+        // Pagine prodotto e categoria pronte per Google (vedi App\Support\StorefrontPage): senza il gruppo
+        // «web», quindi senza sessione né cookie. Ci arrivano dal .htaccess del negozio.
+        then: function () {
+            Route::get('/prodotti/{slug}', [StorefrontController::class, 'product'])->where('slug', '[A-Za-z0-9_-]+');
+            Route::get('/categoria/{slug}', [StorefrontController::class, 'category'])->where('slug', '[A-Za-z0-9_-]+');
+        },
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->alias([

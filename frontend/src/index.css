@@ -3770,3 +3770,24 @@ input[type='checkbox'] {
   font-size: 0.86rem;
   line-height: 1.4;
 }
+
+/* Testo della pagina preparato dal server per Google (StorefrontPage.php): si vede solo per un attimo,
+   finché React non si carica e lo sostituisce con la pagina vera. */
+.prerender {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 2rem 1rem;
+  color: var(--ink);
+}
+
+.prerender img {
+  display: block;
+  max-width: 320px;
+  height: auto;
+  margin: 1rem 0;
+  border-radius: var(--radius-lg);
+}
+
+.prerender a {
+  color: var(--rose-700);
+}

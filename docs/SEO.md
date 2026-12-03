@@ -101,11 +101,8 @@ Lancia la sitemap ogni notte. Senza questo cron la sitemap non si aggiorna da so
    **1200×630** con logo e slogan e cambia `DEFAULT_IMAGE` in `src/config/site.js`
 
 ## Limiti noti e prossimi passi
-- **Anteprima social dei singoli prodotti**: WhatsApp, Facebook e simili non eseguono
-  il JavaScript, quindi se incolli il link di un prodotto vedono i dati generici
-  (logo, titolo del sito), non la foto del prodotto. Google invece li legge. Per
-  risolverlo serve il *prerendering* delle pagine prodotto (HTML già pronto lato
-  server): intervento più grosso, da valutare dopo i primi mesi online
+- **Anteprima social dei singoli prodotti**: risolta il 2026-12-03 con il prerendering (vedi la sezione
+  «Prodotti e categorie già pronti per Google» in fondo): WhatsApp e Facebook ora trovano nome e foto del prodotto
 - Tempo di indicizzazione: per una SPA Google può impiegare giorni o settimane per le
   pagine nuove. La sitemap e Search Console lo accelerano
 - Mancano pagine di contenuto ("Chi siamo", spedizioni e resi, condizioni di vendita):
@@ -154,3 +151,29 @@ spedizione, codice sconto, righe). Nessun dato personale. Gli ordini creati dall
 Dopo la messa online Analytics mostra gli acquisti in «Monetizzazione» e i «Ricavi totali» smettono di essere 0 € (solo
 per chi ha accettato i cookie: i numeri restano una parte del totale; il totale vero è nel pannello admin).
 Testo aggiornato anche in `CookiePolicy.jsx`.
+
+## Prodotti e categorie già pronti per Google (prerendering, 2026-12-03)
+**Problema**: il negozio è una SPA, quindi `/prodotti/xyz` per Google (e per WhatsApp/Facebook, che non eseguono il
+JavaScript) era una pagina vuota con titolo e canonical della home. Search Console mostrava 6 pagine indicizzate su 1.050.
+**Soluzione** (senza Node sul server): il `.htaccess` (`frontend/public/.htaccess`) manda `/prodotti/{slug}` e
+`/categoria/{slug}` al backend (`_gateway`), che prende l'`index.html` del negozio e ci scrive dentro, prima di servirlo:
+titolo, descrizione, canonical, robots, Open Graph/Twitter, dati strutturati (`Product`, `BreadcrumbList`) e il testo
+della pagina (nome, prezzo, disponibilità, varianti, descrizione; per le categorie l'elenco dei prodotti **con link**,
+24 per pagina e link «pagina successiva/precedente»). Codice: `App\Support\StorefrontPage` + `StorefrontController`
+(rotte in `bootstrap/app.php`, **senza sessione né cookie**). Quando parte il JavaScript, React sostituisce il testo
+(`createRoot`) e `Seo.jsx` toglie i dati strutturati del server (`data-seo="prerender"`) mettendo i suoi: i testi in
+`StorefrontPage` devono restare **uguali** a quelli di `ProductDetail.jsx` e `Catalog.jsx`.
+- **Risposte**: prodotto o categoria inesistente/non attivo → **404 vero** con `noindex` (la pagina normale mostra il
+  messaggio); ricerche e filtri (`?q=`, `?marca=`), categorie senza prodotti e pagine oltre l'ultima → pagina normale
+  del negozio, come prima.
+- **Sicurezza**: se la preparazione fallisce (errore, database lento…) si serve la pagina normale del negozio (200), mai
+  una pagina rotta. Se non trova l'`index.html` risponde 404: lo cerca in `STOREFRONT_INDEX` (`.env`, facoltativo),
+  poi nella cartella pubblica del dominio (`DOCUMENT_ROOT`).
+- **Aggiornamenti**: nessuna cache, i cambi fatti dal pannello compaiono subito. Costo: queste pagine passano da Laravel
+  (qualche decina di millisecondi in più di una pagina statica).
+- **Controlli**: `deploy.sh` prova che un prodotto inesistente dia 404 e che la pagina di un prodotto contenga il testo
+  pronto (`class="prerender"`). Test: `backend/tests/Feature/StorefrontPrerenderTest.php` (usa l'`index.html` vero).
+- **Dopo il deploy**: in Search Console, «Controllo URL» su una pagina prodotto → «Visualizza pagina scansionata» deve
+  mostrare nome e prezzo; poi richiedere l'indicizzazione di qualche pagina e convalidare «Escluse da noindex». I
+  tempi di Google restano lunghi (giorni o settimane).
+- **Non incluso**: la home (`/`), che resta la pagina statica di sempre. Possibile estensione futura.

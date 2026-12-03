@@ -27,6 +27,10 @@ export default function Seo({
   useEffect(() => {
     document.title = fullTitle
 
+    // Il server scrive già nella pagina i dati strutturati di prodotti e categorie (vedi
+    // StorefrontPage.php): qui li sostituiamo con i nostri, per non averli due volte.
+    document.head.querySelectorAll('script[data-seo="prerender"]').forEach((element) => element.remove())
+
     const restore = [
       setMeta('name', 'description', description),
       setMeta('name', 'robots', noindex ? 'noindex, follow' : 'index, follow'),

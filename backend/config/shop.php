@@ -26,6 +26,12 @@ return [
     'notification_days' => 60,
 
     /*
+    | Percorso dell'index.html del negozio, usato per le pagine prodotto/categoria pronte per Google
+    | (App\Support\StorefrontPage). Se vuoto lo trova da solo: cartella pubblica del dominio.
+    */
+    'storefront_index' => env('STOREFRONT_INDEX'),
+
+    /*
     | Registro degli account eliminati dal cliente (App\Models\AccountDeletion): nome, email e date.
     | Serve a saperlo e a non ridare il codice di benvenuto a chi si riregistra. Si svuota da solo
     | dopo questi mesi (ogni notte). Va dichiarato nell'informativa privacy (frontend, Privacy.jsx).
