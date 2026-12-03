@@ -61,6 +61,15 @@ class StorefrontPage
         // Stessi dati dell'API (/api/products/{slug}), come array semplici.
         $data = json_decode((string) json_encode((new ProductResource($product))->resolve()), true);
 
+        // Nel pannello i nomi possono avere spazi in più (« PALETTE »): nelle pagine per Google no.
+        $data['name'] = trim($data['name']);
+        foreach (['category', 'brand'] as $relation) {
+            if (! empty($data[$relation])) {
+                $data[$relation]['name'] = trim($data[$relation]['name']);
+            }
+        }
+        $data['variants'] = array_map(fn ($variant) => [...$variant, 'name' => trim($variant['name'])], $data['variants'] ?? []);
+
         $path = '/prodotti/'.$data['slug'];
         $url = self::siteUrl().$path;
         $description = ! empty($data['description'])
@@ -170,13 +179,14 @@ class StorefrontPage
             return false;
         }
 
+        $name = trim($category->name);
         $path = '/categoria/'.$category->slug;
         $canonical = self::siteUrl().$path.($page > 1 ? "?page={$page}" : '');
         $description = $category->description
-            ?: "Scopri la categoria {$category->name} di ".self::SITE_NAME.': prodotti beauty scelti con cura, con spedizione in tutta Italia.';
+            ?: "Scopri la categoria {$name} di ".self::SITE_NAME.': prodotti beauty scelti con cura, con spedizione in tutta Italia.';
 
-        $items = $products->map(fn (Product $p) => '<li><a href="/prodotti/'.self::e($p->slug).'">'.self::e($p->name).'</a>'
-            .($p->brand ? ' &middot; '.self::e($p->brand->name) : '').' &mdash; '.self::price($p->price).'</li>')->implode('');
+        $items = $products->map(fn (Product $p) => '<li><a href="/prodotti/'.self::e($p->slug).'">'.self::e(trim($p->name)).'</a>'
+            .($p->brand ? ' &middot; '.self::e(trim($p->brand->name)) : '').' &mdash; '.self::price($p->price).'</li>')->implode('');
 
         $pagination = '';
         if ($page > 1) {
@@ -188,14 +198,14 @@ class StorefrontPage
 
         $body = '<main class="prerender">'
             .'<nav aria-label="Percorso"><a href="/">Catalogo</a></nav>'
-            .'<h1>'.self::e($category->name).'</h1>'
+            .'<h1>'.self::e($name).'</h1>'
             .($category->description ? '<p>'.self::e($category->description).'</p>' : '')
             .'<ul>'.$items.'</ul>'
             .($pagination !== '' ? '<nav aria-label="Pagine">'.$pagination.'</nav>' : '')
             .'</main>';
 
         return [
-            'title' => $category->name.($page > 1 ? " – pagina {$page}" : '').' | '.self::SITE_NAME,
+            'title' => $name.($page > 1 ? " – pagina {$page}" : '').' | '.self::SITE_NAME,
             'description' => $description,
             'canonical' => $canonical,
             'image' => null,

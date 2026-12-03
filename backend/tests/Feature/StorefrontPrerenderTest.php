@@ -62,6 +62,18 @@ it('serve la pagina prodotto già completa per Google', function () {
     expect($response->headers->getCookies())->toBeEmpty();
 });
 
+it('toglie gli spazi in più dai nomi (titolo, titolo della pagina, categoria)', function () {
+    $this->category->update(['name' => 'Trucco ']);
+    makeProduct(['slug' => 'spazi', 'name' => ' PALETTE ORSETTO ']);
+
+    $product = $this->get('/prodotti/spazi')->assertOk()->getContent();
+    $category = $this->get('/categoria/trucco')->assertOk()->getContent();
+
+    expect($product)->toContain('<title>PALETTE ORSETTO | F&amp;L Beauty</title>')->toContain('<h1>PALETTE ORSETTO</h1>')
+        ->and($category)->toContain('<title>Trucco | F&amp;L Beauty</title>')->toContain('<h1>Trucco</h1>')
+        ->toContain('<a href="/prodotti/spazi">PALETTE ORSETTO</a>');
+});
+
 it('usa un intervallo di prezzo quando il prodotto ha varianti', function () {
     $product = makeProduct(['slug' => 'ombretto', 'name' => 'Ombretto', 'variant_label' => 'Colore']);
     ProductVariant::create(['product_id' => $product->id, 'name' => 'Rosa', 'price' => 8, 'stock' => 3, 'is_active' => true]);
