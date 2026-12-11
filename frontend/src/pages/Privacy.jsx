@@ -75,9 +75,10 @@ export default function Privacy() {
             (art. 6.1.f GDPR). Queste statistiche le vediamo solo noi e non vengono condivise.
           </li>
           <li>
-            <strong>Email di benvenuto con il codice sconto</strong>: quando confermi il tuo indirizzo email
-            ti mandiamo una sola email con un codice sconto personale, valido per un tempo limitato, come
-            vantaggio legato alla registrazione. La ricevono tutti i nuovi clienti, anche senza il consenso
+            <strong>Email di benvenuto con il codice sconto</strong>: quando la promozione di benvenuto è attiva,
+            alla conferma del tuo indirizzo email ti mandiamo una sola email con un codice sconto personale, valido
+            per un tempo limitato, come vantaggio legato alla registrazione. La ricevono tutti i nuovi clienti registrati
+            mentre la promozione è attiva, anche senza il consenso
             alle email promozionali, e non dà luogo a invii successivi (art. 6.1.b e 6.1.f GDPR).
           </li>
           <li>

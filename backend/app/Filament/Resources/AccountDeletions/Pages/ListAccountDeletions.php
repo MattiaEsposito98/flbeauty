@@ -18,6 +18,7 @@ class ListAccountDeletions extends ListRecords
     public function getSubheading(): ?string
     {
         return 'Clienti che si sono eliminati l\'account dal sito. Restano nel registro '
-            .config('shop.deletion_log_months').' mesi, poi spariscono da soli. Chi si riregistra con la stessa email non riceve un secondo codice di benvenuto.';
+            .config('shop.deletion_log_months').' mesi, poi spariscono da soli.'
+            .(\App\Support\WelcomeDiscount::enabled() ? ' Chi si riregistra con la stessa email non riceve un secondo codice di benvenuto.' : '');
     }
 }

@@ -733,6 +733,20 @@ compila da solo e il controllo di disponibilità vale per variante.
 - **Velocità**: legge solo gli id (una query) e carica i prodotti della pagina. Misurato: ~107 ms a pagina con 5.000 prodotti (ordine normale: ~54 ms); con 150 prodotti pochi ms. Test: `tests/Feature/HomeMixTest.php`.
 
 ## Codice di benvenuto (2026-10-14)
+- **Interruttore e valori dal pannello (2026-12-11)**: Sconti → Codici di benvenuto → **Impostazioni**: attivo/spento,
+  percentuale (default 15) e giorni di validità (default 30), salvati nella tabella `settings` (`App\Models\Setting`,
+  `WelcomeDiscount::enabled()/percent()/days()`; senza riga valgono i default di `config/shop.php`). Valgono per i codici
+  creati da quel momento; quelli già inviati restano com'erano.
+  - **Spento**: alla verifica dell'email niente codice, niente email di benvenuto, niente notifica nella campanella;
+    nessun codice di benvenuto vale per i nuovi ordini (`errorFor()`: «I codici di benvenuto non sono più attivi.»), né
+    dal sito né nell'ordine creato dall'admin. Spegnendo si può anche **far scadere subito** i codici inviati e non usati
+    (`WelcomeDiscount::expireUnused()`): si fanno scadere, **non** si disattivano, perché un codice disattivato toglierebbe lo
+    sconto anche agli ordini già fatti al primo ricalcolo; toglie anche la notifica del codice dalla campanella di quei
+    clienti (le email già inviate non si ritirano). Riattivando, i codici scaduti restano scaduti.
+  - Testi che si adattano: scritta sotto il titolo della scheda, aiuto del campo sconto nell'ordine admin, registro
+    degli account eliminati, email all'admin per un ordine annullato (dice che il codice «torna utilizzabile» solo se è
+    vero), informativa privacy («quando la promozione di benvenuto è attiva»). Test: `WelcomeSettingsTest`.
+  - **11 dicembre 2026**: spento in produzione su richiesta del titolare, con i codici non usati fatti scadere.
 - **Flusso**: il cliente verifica l'email → viene creato un codice personale `BENVENUTO-XXXXXX` (15%, 30 giorni dall'invio) e parte l'email di benvenuto (`App\Support\WelcomeDiscount`, agganciato a `User::booted()`: scatta sia con il link sia con il pulsante «Segna email come verificata» dell'admin). Uno solo per account (indice unico `user_id + kind`), niente per lo staff e per chi era già registrato.
 - **Regole d'uso** (`Discount::errorFor()`, controllate sia da «Applica» sia all'invio dell'ordine, con il codice bloccato nella transazione): solo il proprietario; una volta sola; fino alla scadenza; vale per qualsiasi ordine entro i 30 giorni. **Se l'ordine con il codice viene annullato il codice torna disponibile** (finché non scade). Il codice di un altro cliente risulta «non valido» (non si rivela che esiste). Si scrive in qualsiasi modo (maiuscole/minuscole, spazi).
 - **Sconto**: sul totale dei prodotti, **non** sulla spedizione, arrotondato al centesimo (stesso calcolo nel negozio e nel server, così il totale mostrato prima è quello dell'ordine).

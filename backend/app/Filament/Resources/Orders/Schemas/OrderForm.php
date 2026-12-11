@@ -280,7 +280,9 @@ class OrderForm
                                 ->searchable()
                                 ->preload()
                                 ->placeholder('Nessuno')
-                                ->helperText('Scegliendo un cliente registrato compare anche il suo codice di benvenuto, se ancora valido.')
+                                ->helperText(fn () => \App\Support\WelcomeDiscount::enabled()
+                                    ? 'Scegliendo un cliente registrato compare anche il suo codice di benvenuto, se ancora valido.'
+                                    : null)
                                 // Anche a salvataggio: un codice personale vale solo per il suo cliente, una volta, entro la scadenza.
                                 ->rule(fn (callable $get, ?\App\Models\Order $record) => function (string $attribute, $value, \Closure $fail) use ($get, $record) {
                                     $discount = \App\Models\Discount::find($value);

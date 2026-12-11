@@ -78,6 +78,10 @@ quando l'ordine è evaso con un numero di tracking, mostra corriere, numero e
 messo l'ordine in "Evaso" (`OrderObserver`).
 
 ### 4. Email di benvenuto con il codice sconto (2026-10-14)
+> **Dal 2026-12-11 parte solo se il codice di benvenuto è attivo** (pannello: Sconti → Codici di benvenuto →
+> Impostazioni, dove si cambiano anche percentuale e giorni; i giorni scritti nell'email sono quelli del codice).
+> **Oggi è spento**: nessuna email di benvenuto. Dettagli in [FRONTEND.md](FRONTEND.md), sezione «Codice di benvenuto».
+
 Quando un cliente **verifica l'email** (link nell'email o pulsante dell'admin) parte `App\Mail\WelcomeDiscountMail`
 (vista `emails/welcome-discount.blade.php`) con il suo **codice personale** `BENVENUTO-XXXXXX`: 15% sul totale dei
 prodotti, valido 30 giorni dall'invio, una sola volta, solo con il suo account. La ricevono **tutti** i nuovi clienti

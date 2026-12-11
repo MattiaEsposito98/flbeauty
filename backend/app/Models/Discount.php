@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\WelcomeDiscount;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -78,6 +79,10 @@ class Discount extends Model
     /** Codice di benvenuto di questo cliente che si può ancora usare (stesse regole di errorFor()). */
     public function scopeUsableWelcomeFor(Builder $query, int $userId): Builder
     {
+        if (! WelcomeDiscount::enabled()) {
+            return $query->whereRaw('1 = 0');   // codice di benvenuto spento: nessuno è utilizzabile
+        }
+
         return $query->where('kind', self::KIND_WELCOME)
             ->where('user_id', $userId)
             ->where('is_active', true)
@@ -118,6 +123,12 @@ class Discount extends Model
 
         if ($this->isWelcome() && (! $user || $this->user_id !== $user->id)) {
             return $invalid;
+        }
+
+        // Codice di benvenuto spento dall'admin: nessun codice di benvenuto vale per i nuovi ordini
+        // (quelli già fatti tengono lo sconto: qui si controlla solo chi lo vuole usare adesso).
+        if ($this->isWelcome() && ! WelcomeDiscount::enabled()) {
+            return 'I codici di benvenuto non sono più attivi.';
         }
 
         if ($this->starts_at && $this->starts_at->isFuture()) {

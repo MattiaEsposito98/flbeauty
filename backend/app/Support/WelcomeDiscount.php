@@ -5,27 +5,86 @@ namespace App\Support;
 use App\Mail\WelcomeDiscountMail;
 use App\Models\AccountDeletion;
 use App\Models\Discount;
+use App\Models\Setting;
 use App\Models\User;
 use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Throwable;
 
 /**
- * Codice sconto di benvenuto: quando un cliente verifica l'email gli creiamo un codice personale
- * (percentuale e giorni in config/shop.php) e glielo mandiamo per email. Vale solo per il suo
- * account, una volta sola, entro la scadenza (vedi Discount::errorFor()).
+ * Codice sconto di benvenuto: quando un cliente verifica l'email gli creiamo un codice personale e
+ * glielo mandiamo per email. Vale solo per il suo account, una volta sola, entro la scadenza (vedi
+ * Discount::errorFor()). Attivo/spento, percentuale e giorni li sceglie l'admin dal pannello
+ * (Sconti → Codici di benvenuto → Impostazioni); i default sono in config/shop.php.
  */
 class WelcomeDiscount
 {
     /** Senza O/0, I/1: il codice si copia a mano e non deve confondere. */
     private const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
+    public static function enabled(): bool
+    {
+        return (bool) Setting::get('welcome_discount.enabled', true);
+    }
+
+    public static function percent(): int
+    {
+        return (int) Setting::get('welcome_discount.percent', (int) config('shop.welcome_discount_percent'));
+    }
+
+    public static function days(): int
+    {
+        return (int) Setting::get('welcome_discount.days', (int) config('shop.welcome_discount_days'));
+    }
+
+    /** Salva le impostazioni scelte dall'admin. Valgono per i codici creati da adesso in poi. */
+    public static function saveSettings(bool $enabled, int $percent, int $days): void
+    {
+        Setting::set('welcome_discount.enabled', $enabled);
+        Setting::set('welcome_discount.percent', $percent);
+        Setting::set('welcome_discount.days', $days);
+    }
+
+    /**
+     * Fa scadere adesso i codici di benvenuto ancora da usare. Si fanno scadere (non si disattivano):
+     * un codice disattivato toglierebbe lo sconto anche agli ordini già fatti al primo ricalcolo del
+     * totale (Order::calculateDiscountAmount()), mentre scaduto blocca solo i nuovi ordini.
+     * Toglie anche le notifiche di benvenuto dalla campanella di quei clienti (mostrano codice e vecchia
+     * scadenza). Le email già inviate non si possono ritirare. Restituisce quanti codici sono stati chiusi.
+     */
+    public static function expireUnused(): int
+    {
+        $codes = Discount::welcome()
+            ->unused()
+            ->where(fn ($q) => $q->whereNull('ends_at')->orWhere('ends_at', '>', now()));
+
+        $userIds = (clone $codes)->whereNotNull('user_id')->pluck('user_id');
+        $expired = $codes->update(['ends_at' => now()]);
+
+        if ($userIds->isNotEmpty()) {
+            DB::table('notifications')
+                ->where('type', SiteNotifier::TYPE)
+                ->where('notifiable_type', User::class)
+                ->whereIn('notifiable_id', $userIds)
+                ->where('data', 'like', '%"kind":"welcome"%')
+                ->delete();
+        }
+
+        return $expired;
+    }
+
     /**
      * Crea il codice e manda l'email. Una sola volta per account: se esiste già (secondo clic sul
-     * link, utente che si riverifica) non fa nulla e restituisce null. Lo staff non lo riceve.
+     * link, utente che si riverifica) non fa nulla e restituisce null. Lo staff non lo riceve, e
+     * nessuno lo riceve se l'admin ha spento il codice di benvenuto.
      */
     public static function issueFor(User $user): ?Discount
     {
+        if (! self::enabled()) {
+            return null;
+        }
+
         if ($user->is_admin || Discount::where('user_id', $user->id)->where('kind', Discount::KIND_WELCOME)->exists()) {
             return null;
         }
@@ -36,8 +95,8 @@ class WelcomeDiscount
             return null;
         }
 
-        $percent = (int) config('shop.welcome_discount_percent');
-        $days = (int) config('shop.welcome_discount_days');
+        $percent = self::percent();
+        $days = self::days();
 
         try {
             $discount = Discount::create([

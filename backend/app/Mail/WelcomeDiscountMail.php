@@ -29,7 +29,8 @@ class WelcomeDiscountMail extends Mailable implements ShouldQueue
                 'code' => $this->discount->code,
                 'percent' => $percent,
                 'expires' => $this->discount->ends_at->locale('it')->translatedFormat('j F Y'),
-                'days' => (int) config('shop.welcome_discount_days'),
+                // Giorni di questo codice (l'admin può cambiare la durata per i codici futuri).
+                'days' => (int) round($this->discount->starts_at->diffInDays($this->discount->ends_at)),
             ]);
     }
 }

@@ -15,8 +15,12 @@
     </table>
 
     @if ($cancelled)
-        <p style="margin:0 0 16px;">Il cliente ha annullato l'ordine mentre era ancora in attesa di pagamento. I pezzi sono tornati disponibili in magazzino
-            (e, se aveva usato il suo codice di benvenuto, il codice torna utilizzabile fino alla scadenza).</p>
+        <p style="margin:0 0 16px;">Il cliente ha annullato l'ordine mentre era ancora in attesa di pagamento. I pezzi sono tornati disponibili in magazzino.
+            {{-- Solo se l'ordine aveva il codice di benvenuto e quel codice si può davvero riusare (benvenuto attivo, non scaduto). --}}
+            @if ($order->discount?->isWelcome() && \App\Support\WelcomeDiscount::enabled() && $order->discount->ends_at?->isFuture())
+                Il suo codice di benvenuto torna utilizzabile fino al {{ $order->discount->ends_at->locale('it')->translatedFormat('j F Y') }}.
+            @endif
+        </p>
     @else
         @include('emails.partials.order-changes', ['lines' => $lines])
 
